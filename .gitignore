@@ -13,8 +13,3 @@ env/
 # 忽略IDE和编辑器配置
 .idea/
 .vscode/
-
-# 忽略数据文件 (根据需要决定是否要版本控制)
-data/input_pdfs/
-data/output_images/
-*.log
