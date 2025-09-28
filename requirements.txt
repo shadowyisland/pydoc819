@@ -1,0 +1,18 @@
+# 项目依赖库
+# PDF处理
+PyMuPDF
+
+# 百度OCR
+baidu-aip
+
+# 数据库 (根据你的选择添加)
+# 例如: SQLAlchemy, psycopg2-binary, PyMySQL
+
+# API请求
+requests
+
+# 大模型调用 (根据阿里官方SDK)
+# dashscope
+
+# 配置管理 (推荐)
+python-dotenv
