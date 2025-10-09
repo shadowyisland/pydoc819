@@ -4,6 +4,7 @@
 import base64
 import requests
 
+from config import BAIDU_API_KEY, BAIDU_SECRET_KEY
 # 导入我们创建的全局配置对象
 from src.utils.config_loader import config
 
