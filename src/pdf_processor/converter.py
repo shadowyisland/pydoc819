@@ -17,22 +17,10 @@ class PdfConverter:
         output_dir (Path): 存放转换后生成的PNG图片的目录路径。
     """
 
-    def __init__(self, input_dir: Union[str, Path], output_dir: Union[str, Path]):
-        """
-        初始化PdfConverter实例。
+    def __init__(self):
+        pass
 
-        Args:
-            input_dir (Union[str, Path]): 包含PDF文件的输入目录的路径。
-            output_dir (Union[str, Path]): 用于保存输出PNG图片的目录的路径。
-                                           如果目录不存在，将会被自动创建。
-        """
-        self.input_dir = Path(input_dir)
-        self.output_dir = Path(output_dir)
-
-        # 确保输出目录存在
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-
-    def convert_pdf_to_images(self, pdf_path: Union[str, Path]) -> List[str]:
+    def convert_pdf_to_images(self, pdf_path: Union[str, Path], output_dir: Union[str, Path]) -> List[str]:
         """
         将单个PDF文件的每一页转换为一张PNG图片。
 
@@ -50,6 +38,10 @@ class PdfConverter:
             Exception: 如果PDF文件已损坏或无法打开，会捕获并抛出fitz库的异常。
         """
         pdf_path = Path(pdf_path)
+        output_dir_path = Path(output_dir)
+
+        # 确保输出目录存在
+        output_dir_path.mkdir(parents=True, exist_ok=True)
         if not pdf_path.is_file():
             raise FileNotFoundError(f"错误：未找到指定的PDF文件 -> {pdf_path}")
 
@@ -71,12 +63,11 @@ class PdfConverter:
 
                 # 定义输出图片的文件名和路径
                 output_image_name = f"{pdf_basename}_page_{page_num + 1}.png"
-                output_image_path = self.output_dir / output_image_name
+                output_image_path = output_dir_path / output_image_name
 
                 # 保存图片
                 pix.save(output_image_path)
                 image_paths.append(str(output_image_path))
-                print(f"成功将 '{pdf_path.name}' 的第 {page_num + 1} 页转换为图片: '{output_image_path}'")
 
             doc.close()  # 关闭文档，释放资源
 
