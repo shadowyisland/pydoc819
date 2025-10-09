@@ -4,13 +4,10 @@
 import base64
 import requests
 
+# 导入我们创建的全局配置对象
+from src.utils.config_loader import config
 
-# BAIDU_API_KEY = config.get('baidu_ocr', 'api_key')
-# BAIDU_SECRET_KEY = config.get('baidu_ocr', 'secret_key')
-BAIDU_API_KEY = "【请填写您的百度云API Key】"
-BAIDU_SECRET_KEY = "【请填写您的百度云Secret Key】"
-
-# 百度OCR API URL
+# 从配置中读取URL
 OCR_URL = "https://aip.baidubce.com/rest/2.0/ocr/v1/accurate"
 TOKEN_URL = "https://aip.baidubce.com/oauth/2.0/token"
 
@@ -21,15 +18,16 @@ class BaiduOcrClient:
     负责获取access_token并调用通用文字识别（高精度含位置版）接口。
     """
 
-    def __init__(self, api_key: str, secret_key: str):
+    def __init__(self):
         """
-        初始化客户端。
+        初始化客户端，自动从配置文件加载凭据。
+        """
+        self.api_key = config.get('baidu_ocr', 'api_key')
+        self.secret_key = config.get('baidu_ocr', 'secret_key')
 
-        :param api_key: 百度云应用的 API Key。
-        :param secret_key: 百度云应用的 Secret Key。
-        """
-        self.api_key = api_key
-        self.secret_key = secret_key
+        if '【' in self.api_key or '【' in self.secret_key:
+            raise ValueError("请在 config.ini 文件中填写您的百度云 API Key 和 Secret Key。")
+
         self.access_token = self._get_access_token()
         if not self.access_token:
             raise Exception("获取百度OCR access_token 失败。请检查 API Key 和 Secret Key。")

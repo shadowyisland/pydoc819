@@ -3,6 +3,7 @@
 import sqlite3
 import os
 from datetime import datetime
+from src.utils.config_loader import config
 
 
 class DatabaseManager:
@@ -11,12 +12,11 @@ class DatabaseManager:
     负责创建数据库、表，以及添加和查询文档记录。
     """
 
-    def __init__(self, db_path="ocr_results.db"):
+    def __init__(self):
         """
-        初始化数据库管理器。
-
-        :param db_path: 数据库文件的路径。
+        初始化数据库管理器，自动从配置文件加载数据库路径。
         """
+        db_path = config.get('paths', 'database_path')
         self.db_path = db_path
         # 连接到SQLite数据库。如果文件不存在，会自动创建。
         self.conn = sqlite3.connect(self.db_path)
