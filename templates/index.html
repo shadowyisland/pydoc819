@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>文档OCR识别工具</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f7f9; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 20px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .header { border-bottom: 1px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px; }
+        h1 { color: #1a73e8; margin: 0; }
+
+        /* 上传区域 */
+        #upload-box { border: 2px dashed #ccc; border-radius: 8px; padding: 60px 20px; text-align: center; cursor: pointer; transition: border-color 0.3s; }
+        #upload-box:hover { border-color: #1a73e8; }
+        #upload-btn { background-color: #1a73e8; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        #upload-box p { color: #888; margin-top: 15px; }
+        #file-input { display: none; }
+
+        /* 文件列表视图 */
+        #file-view { display: none; }
+        .file-list-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .file-list-table th, .file-list-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+        .file-list-table th { background-color: #f8f9fa; font-weight: 600; }
+        .file-name { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .status { font-weight: bold; }
+        .status.uploaded { color: #34a853; }
+        .status.processing { color: #fbbc05; }
+        .status.success { color: #1a73e8; }
+        .status.error { color: #ea4335; }
+        .action-btn { color: #1a73e8; background: none; border: none; cursor: pointer; margin-right: 10px; font-size: 14px; }
+        .action-btn.delete { color: #ea4335; }
+
+        /* 底部操作按钮 */
+        .main-actions { margin-top: 25px; text-align: center; }
+        .main-actions .btn { background-color: #1a73e8; color: white; border: none; padding: 12px 24px; margin: 0 10px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        .main-actions .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+        .main-actions .continue-upload-btn { background-color: #f1f3f4; color: #333; }
+
+        .hidden {display: none !important; /* !important 确保这个样式优先级最高 */}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header"><h1>文档识别</h1></div>
+
+        <!-- 初始上传视图 -->
+        <div id="upload-box">
+            <button id="upload-btn">上传文件</button>
+            <p>点击或将文件拖拽到这里上传</p>
+            <p style="font-size: 12px; color: #aaa;">支持格式: .pdf, .jpg, .jpeg, .png</p>
+            <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png" multiple>
+        </div>
+
+        <!-- 文件列表视图 -->
+        <div id="file-view" class="hidden">
+            <table class="file-list-table">
+                <thead>
+                    <tr><th>文件名</th><th>文件状态</th><th>操作</th></tr>
+                </thead>
+                <tbody id="file-list-body">
+                    <!-- 文件行将由JS动态插入 -->
+                </tbody>
+            </table>
+            <div class="main-actions">
+                <button id="recognize-all-btn" class="btn">全部识别</button>
+                <button id="continue-upload-btn" class="btn continue-upload-btn">继续上传</button>
+                <button id="download-btn" class="btn" disabled>下载文件(暂未开放)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadBox = document.getElementById('upload-box');
+        const fileInput = document.getElementById('file-input');
+        const fileView = document.getElementById('file-view');
+        const fileListBody = document.getElementById('file-list-body');
+        const recognizeAllBtn = document.getElementById('recognize-all-btn');
+        const continueUploadBtn = document.getElementById('continue-upload-btn');
+
+        // 触发文件选择框
+        uploadBox.addEventListener('click', () => fileInput.click());
+        continueUploadBtn.addEventListener('click', () => fileInput.click());
+
+        // 处理文件选择
+        fileInput.addEventListener('change', (event) => {
+            const files = event.target.files;
+            if (files.length > 0) {
+                handleFiles(files);
+            }
+        });
+
+        // 核心：处理文件上传
+        function handleFiles(files) {
+            for (const file of files) {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                console.log('1. 开始上传文件:', file.name); // <-- 调试日志1
+
+                fetch('/upload', { method: 'POST', body: formData })
+                    .then(response => {
+                        console.log('2. 收到服务器响应:', response); // <-- 调试日志2
+                        if (!response.ok) {
+                            throw new Error('服务器响应错误: ' + response.status);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('3. 解析后的JSON数据:', data); // <-- 调试日志3
+                        if (data && data.status === 'success') {
+                            console.log('4. 上传成功，准备更新UI'); // <-- 调试日志4
+                            addFileToUI(data.filename);
+                        } else {
+                            console.error('上传失败，服务器返回的数据:', data); // <-- 调试日志 (错误情况)
+                            alert('上传失败: ' + (data.message || '未知错误'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('上传过程中发生严重错误:', error); // <-- 调试日志 (严重错误)
+                        alert('上传时发生网络或解析错误，请查看控制台。');
+                    });
+            }
+        }
+
+        // 将文件添加到UI列表
+        function addFileToUI(filename) {
+            console.log('5. 正在执行 addFileToUI 函数'); // <-- 调试日志5
+
+            // 如果是第一次上传，切换视图
+            if (fileView.classList.contains('hidden') ||fileView.style.display === 'none') {
+                console.log('6. 第一次上传，切换视图'); // <-- 调试日志6
+                uploadBox.classList.add('hidden'); // 使用 classList.add 来隐藏
+                fileView.classList.remove('hidden'); // 使用 classList.remove 来显示
+                uploadBox.style.display = 'none';
+                fileView.style.display = 'block';
+            }
+
+            const row = document.createElement('tr');
+            row.dataset.filename = filename; // 存储文件名以便后续操作
+            row.innerHTML = `
+                <td class="file-name" title="${filename}">${filename}</td>
+                <td><span class="status uploaded">已上传</span></td>
+                <td>
+                    <button class="action-btn preview" disabled>预览</button>
+                    <button class="action-btn delete">删除</button>
+                </td>
+            `;
+            fileListBody.appendChild(row);
+        }
+
+
+        // 事件委托：处理删除和识别按钮的点击
+        fileListBody.addEventListener('click', (event) => {
+            const target = event.target;
+            const row = target.closest('tr');
+            if (!row) return;
+
+            const filename = row.dataset.filename;
+
+            if (target.classList.contains('delete')) {
+                // 删除文件
+                if (confirm(`确定要删除文件 "${filename}" 吗？`)) {
+                    fetch('/delete', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ filename: filename })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            row.remove();
+                            // 如果列表空了，切回上传视图
+                            if (fileListBody.children.length === 0) {
+                                fileView.style.display = 'none';
+                                uploadBox.style.display = 'block';
+                            }
+                        } else {
+                            alert('删除失败: ' + data.message);
+                        }
+                    });
+                }
+            }
+        });
+
+        // 处理“全部识别”
+        recognizeAllBtn.addEventListener('click', () => {
+            const rows = fileListBody.querySelectorAll('tr');
+            if (rows.length === 0) {
+                alert('没有待识别的文件。');
+                return;
+            }
+
+            recognizeAllBtn.disabled = true;
+            recognizeAllBtn.textContent = '识别中...';
+
+            const recognitionPromises = [];
+
+            rows.forEach(row => {
+                const statusSpan = row.querySelector('.status');
+                // 只识别状态为“已上传”的文件
+                if (statusSpan.classList.contains('uploaded')) {
+                    const filename = row.dataset.filename;
+                    statusSpan.textContent = '识别中...';
+                    statusSpan.className = 'status processing';
+
+                    const promise = fetch('/recognize', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ filename: filename })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            statusSpan.textContent = '识别成功';
+                            statusSpan.className = 'status success';
+                        } else {
+                            statusSpan.textContent = '识别失败';
+                            statusSpan.className = 'status error';
+                            statusSpan.title = data.message; // 鼠标悬浮显示错误详情
+                        }
+                    })
+                    .catch(error => {
+                        statusSpan.textContent = '识别失败';
+                        statusSpan.className = 'status error';
+                        statusSpan.title = '网络或服务器错误';
+                    });
+                    recognitionPromises.push(promise);
+                }
+            });
+
+            // 所有识别任务完成后，恢复按钮状态
+            Promise.all(recognitionPromises).finally(() => {
+                recognizeAllBtn.disabled = false;
+                recognizeAllBtn.textContent = '全部识别';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -23,7 +23,12 @@ class DocumentProcessor:
         self.db_manager = DatabaseManager()
         self.temp_dir = Path(config.get('paths', 'temp_dir'))
 
-    def process_file(self, file_path: str):
+    def process_file(self, file_path: str) -> (bool, str):
+        # 修改返回类型
+        """
+        ...
+        :return: A tuple (success: bool, message: str)
+        """
         """
         处理单个文件（PDF、PNG、JPG）的完整流程。
         包括：文件转换 -> OCR -> 格式化 -> 存储 -> 清理。
@@ -75,7 +80,7 @@ class DocumentProcessor:
 
             if not all_page_results:
                 print("错误：未能从文件中识别出任何文本。")
-                return
+                return False, "未能从文件中识别出任何文本。"
 
             # 步骤 3: 格式化所有OCR结果
             print("正在格式化所有识别出的文本...")
@@ -85,6 +90,12 @@ class DocumentProcessor:
             self.db_manager.add_document(file_name, file_type, formatted_text)
 
             print("===== 文件处理成功 =====")
+            return True, f"文件 '{Path(file_path).name}' 处理成功并已存入数据库。"
+
+        except Exception as e: # 添加一个 except 块来捕获所有异常
+            error_message = f"处理文件 '{Path(file_path).name}' 时发生错误: {e}"
+            print(error_message)
+            return False, error_message
 
         finally:
             # 步骤 5: 清理临时文件
