@@ -18,6 +18,9 @@ class DatabaseManager:
         """
         db_path = config.get('paths', 'database_path')
         self.db_path = db_path
+        # 在连接数据库之前，确保数据库文件所在的目录存在
+        db_directory = os.path.dirname(self.db_path)
+        os.makedirs(db_directory, exist_ok=True)
         # 连接到SQLite数据库。如果文件不存在，会自动创建。
         self.conn = sqlite3.connect(self.db_path)
         self.cursor = self.conn.cursor()
@@ -105,7 +108,7 @@ if __name__ == '__main__':
 
     # 1. 创建数据库管理器实例
     # 这将在脚本所在的目录下创建一个名为 'my_ocr_database.db' 的文件
-    db_manager = DatabaseManager(db_path="my_ocr_database.db")
+    db_manager = DatabaseManager()
 
     # 2. 准备一些示例数据
     sample_file_name = "patient_record_001.pdf"
