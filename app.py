@@ -7,13 +7,18 @@ from flask import Flask, request, jsonify, render_template
 sys.path.append(str(Path(__file__).parent))
 from src.processor.document_processor import DocumentProcessor
 
+# vvvvvv  1. 导入全局配置对象  vvvvvv
+from src.utils.config_loader import config
 # --- Flask 应用配置 ---
 app = Flask(__name__)
-# 定义上传文件的目标文件夹，与您的结构一致
-UPLOAD_FOLDER = 'sources'
+# vvvvvv  2. 从配置中读取上传文件夹路径  vvvvvv
+# 定义上传文件的目标文件夹，现在从 config.ini 读取
+# config.get('paths', 'upload_dir') 会返回一个字符串，如 'sources'
+# Path(...) 将其转换为一个路径对象，确保跨平台兼容性
+UPLOAD_FOLDER = Path(config.get('paths', 'upload_dir'))
 # 确保上传文件夹存在
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER) # Flask配置需要字符串
 
 
 # --- 路由定义 ---
