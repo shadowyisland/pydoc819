@@ -7,7 +7,8 @@ from pathlib import Path
 # .parent -> utils/
 # .parent -> src/
 # .parent -> pydoc819/
-CONFIG_PATH = Path(__file__).parent.parent.parent / 'config.ini'
+PROJECT_ROOT = Path(__file__).parent.parent.parent
+CONFIG_PATH = PROJECT_ROOT / 'config.ini'
 
 
 def load_config(path=CONFIG_PATH) -> configparser.ConfigParser:
@@ -19,6 +20,16 @@ def load_config(path=CONFIG_PATH) -> configparser.ConfigParser:
 
     config = configparser.ConfigParser()
     config.read(path, encoding='utf-8')
+
+    # 将 [paths] 部分的所有相对路径转换为绝对路径
+    if 'paths' in config:
+        for key, value in config['paths'].items():
+            # os.path.isabs() 检查是否已经是绝对路径
+            # 如果不是，就以项目根目录为基准进行拼接
+            if not Path(value).is_absolute():
+                absolute_path = PROJECT_ROOT / value
+                config.set('paths', key, str(absolute_path))
+
     return config
 
 
