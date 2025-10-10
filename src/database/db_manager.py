@@ -26,6 +26,8 @@ class DatabaseManager:
         self.cursor = self.conn.cursor()
         # 调用方法，如果表不存在，则创建它
         self._create_documents_table()
+        # 【新增】检查并添加 qwenContent 列，以兼容旧的数据库结构
+        self._add_qwen_content_column_if_not_exists()
 
     def _create_documents_table(self):
         """
@@ -50,6 +52,10 @@ class DatabaseManager:
                                  TEXT \
                                  NOT \
                                  NULL, \
+                                 qwenContent \
+                                 TEXT \
+                                 NOT \
+                                 NULL, \
                                  createdAt \
                                  DATETIME \
                                  DEFAULT \
@@ -59,6 +65,19 @@ class DatabaseManager:
         self.cursor.execute(create_table_query)
         self.conn.commit()
         print(f"表 'documents' 已成功加载或创建于数据库 '{self.db_path}' 中。")
+
+    def _add_qwen_content_column_if_not_exists(self):
+        """检查 'documents' 表是否包含 'qwenContent' 列，如果不包含则添加。"""
+        try:
+            self.cursor.execute("PRAGMA table_info(documents);")
+            columns = [row[1] for row in self.cursor.fetchall()]
+            if 'qwenContent' not in columns:
+                print("检测到旧版数据表，正在添加 'qwenContent' 列...")
+                self.cursor.execute("ALTER TABLE documents ADD COLUMN qwenContent TEXT;")
+                self.conn.commit()
+                print("'qwenContent' 列已成功添加。")
+        except sqlite3.Error as e:
+            print(f"检查或添加 'qwenContent' 列时出错: {e}")
 
     def add_document(self, file_name: str, file_type: str, ocr_content: str) -> int:
         """
@@ -101,6 +120,34 @@ class DatabaseManager:
             self.conn.close()
             print("数据库连接已关闭。")
 
+    def get_ocr_content(self, file_name: str) -> str | None:
+        """根据文件名从数据库中仅检索 OCR 内容。"""
+        try:
+            self.cursor.execute("SELECT ocrContent FROM documents WHERE fileName = ?", (file_name,))
+            result = self.cursor.fetchone()
+            return result[0] if result else None
+        except sqlite3.Error as e:
+            print(f"从数据库获取 OCR 内容失败 (文件名: {file_name}): {e}")
+            return None
+
+    def update_qwen_content(self, file_name: str, qwen_content: str):
+        """根据文件名更新记录的 qwenContent 字段。"""
+        try:
+            self.cursor.execute("UPDATE documents SET qwenContent = ? WHERE fileName = ?", (qwen_content, file_name))
+            self.conn.commit()
+            print(f"成功更新文件 '{file_name}' 的 qwenContent。")
+        except sqlite3.Error as e:
+            print(f"向数据库更新 qwenContent 失败 (文件名: {file_name}): {e}")
+
+    def get_qwen_content(self, file_name: str) -> str | None:
+        """根据文件名从数据库中仅检索 Qwen (LLM) 的处理结果。"""
+        try:
+            self.cursor.execute("SELECT qwenContent FROM documents WHERE fileName = ?", (file_name,))
+            result = self.cursor.fetchone()
+            return result[0] if result else None
+        except sqlite3.Error as e:
+            print(f"从数据库获取 qwenContent 失败 (文件名: {file_name}): {e}")
+            return None
 
 # --- 使用示例 ---
 if __name__ == '__main__':
